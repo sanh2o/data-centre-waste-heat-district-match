@@ -1,0 +1,5 @@
+climate,kw_home,heat_mw,homes_heated
+mild,2,50.4,25200
+std,3,50.4,16800
+cold,4.5,50.4,11200
+arctic,6,50.4,8400

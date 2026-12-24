@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { homesHeated } from '../web/js/model.js';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const data = JSON.parse(fs.readFileSync(path.join(root, 'web/data/study.json'), 'utf8'));
+
+test('4 climate tiers listed', () => assert.equal(data.climates.length, 4));
+test('50 MW @ 80% capture, 3 kW heats > 15,000 homes', () => assert.ok(homesHeated(50, 0.8, 3.0).homes > 15000));
+test('zero capture heats 0 homes', () => assert.equal(homesHeated(50, 0, 3.0).homes, 0));
+test('heat output scales linearly with MW', () => assert.ok(Math.abs(homesHeated(100, 0.8, 3).totalHeatMw / homesHeated(50, 0.8, 3).totalHeatMw - 2) < 1e-9));
+test('totalHeatMw exceeds capturedMw via booster HP', () => { const r = homesHeated(50, 0.8, 3.0, 4.5); assert.ok(r.totalHeatMw > r.capturedMw); });
+test('colder home draw reduces homes heated', () => assert.ok(homesHeated(50, 0.8, 6.0).homes < homesHeated(50, 0.8, 2.0).homes));
+test('mild 2 kW heats > 24,000 homes', () => assert.ok(homesHeated(50, 0.8, 2.0).homes > 24000));
+test('100 MW heats ~2x 50 MW', () => assert.ok(Math.abs(homesHeated(100, 0.8, 3).homes / homesHeated(50, 0.8, 3).homes - 2) < 0.01));
+test('higher capture raises homes linearly', () => assert.ok(homesHeated(50, 0.9, 3).totalHeatMw > homesHeated(50, 0.5, 3).totalHeatMw));
+test('climates sorted ascending by kw_home', () => { for(let i=0;i<3;i++) assert.ok(data.climates[i].kw_home < data.climates[i+1].kw_home); });
+test('all kw_home positive', () => data.climates.forEach(c => assert.ok(c.kw_home > 0)));
+test('severe snap 6 kW still heats > 8,000 homes', () => assert.ok(homesHeated(50, 0.8, 6.0).homes > 8000));

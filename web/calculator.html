@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Calculator · Data-Centre Waste-Heat Homes Match</title>
+<link rel="stylesheet" href="css/site.css">
+</head><body>
+<header class="mast"><div class="in"></div></header>
+<main class="wrap">
+<section class="hero" style="padding-bottom:0">
+  <div class="kicker">Interactive Lab · #351 · Energy exotics & grid underbelly</div>
+  <h1>Dial data-centre IT MW, heat capture % & climate</h1>
+</section>
+<div class="calc">
+  <aside class="card side">
+<div class="ctl"><label>Data-centre IT load (MW) <span class="v" id="l-mw"></span></label><input id="r-mw" type="range" min="10" max="200" step="10" value="50"></div>
+<div class="ctl"><label>Heat capture share (%) <span class="v" id="l-cap"></span></label><input id="r-cap" type="range" min="20" max="95" step="5" value="80"></div>
+<div class="ctl"><label>Avg winter home draw (kW) <span class="v" id="l-kw"></span></label><input id="r-kw" type="range" min="1.5" max="6.0" step="0.5" value="3.0"></div></aside>
+  <section>
+    <div class="kpis" id="ck" style="margin-bottom:16px"></div>
+    <div class="card panel">
+      <h3 id="cc-title">Homes heated by capture fraction (20%–95%)</h3>
+      <div id="cc"></div>
+    </div>
+  </section>
+</div>
+</main>
+<footer><div class="in"></div></footer>
+<script type="module">
+import { COL, fmt, svg, text, scale, nice, ticks, hover, clear, renderChrome } from './js/kit.js';
+import { homesHeated } from './js/model.js';
+renderChrome({ brandMain: "100 MW IT = Warm City", brandSub: "Server-Heat District Audit", repo: "https://github.com/sanh2o/data-centre-waste-heat-district-match", tabs: [['home','index.html',"Overview"],['calc','calculator.html',"Calculator"],['meth','methods.html',"Methods"]], active: 'calc', footerHtml: '<span>Zero-LLM browser math</span><span>MIT License</span>' });
+const data = await (await fetch('./data/study.json')).json();
+const rm=document.getElementById('r-mw'), rc=document.getElementById('r-cap'), rk=document.getElementById('r-kw');
+function render(){
+  const mw=+rm.value, cap=+rc.value/100, kw=+rk.value, r=homesHeated(mw,cap,kw);
+  document.getElementById('l-mw').textContent=`${mw} MW`;
+  document.getElementById('l-cap').textContent=`${Math.round(cap*100)}%`;
+  document.getElementById('l-kw').textContent=`${kw.toFixed(1)} kW`;
+  document.getElementById('ck').innerHTML=`<div class="kpi good"><b>${r.homes.toLocaleString()}</b><span>Homes heated</span></div><div class="kpi"><b>${r.capturedMw.toFixed(1)} MW</b><span>Raw waste heat</span></div><div class="kpi"><b>${r.totalHeatMw.toFixed(1)} MWth</b><span>With COP 4.5 boost</span></div><div class="kpi"><b>${(r.totalHeatMw-r.capturedMw).toFixed(1)} MW</b><span>Booster electricity</span></div>`;
+  const host=clear(document.getElementById('cc')),W=560,H=185,xs=[20,40,60,80,95],ys=xs.map(x=>homesHeated(mw,x/100,kw).homes);
+  const mx=Math.max(...ys)*1.15, sx=scale(20,95,58,W-35), sy=scale(0,mx,150,20);
+  const g=svg('svg',{viewBox:`0 0 ${W} ${H}`,class:'chart'},host);
+  ticks(mx,4).forEach(t=>{svg('line',{x1:58,x2:W-35,y1:sy(t),y2:sy(t),stroke:COL.line},g);text(g,52,sy(t)+4,`${(t/1000).toFixed(0)}k`,{'text-anchor':'end','font-size':10});});
+  const d=xs.map((x,i)=>`${i?'L':'M'}${sx(x).toFixed(1)},${sy(ys[i]).toFixed(1)}`).join(' ');
+  svg('path',{d,fill:'none',stroke:COL.teal,'stroke-width':2.5},g);
+  svg('circle',{cx:sx(cap*100),cy:sy(r.homes),r:6,fill:COL.terra,stroke:'#fff','stroke-width':1.5},g);
+  xs.forEach(x=>text(g,sx(x),168,`${x}%`,{'text-anchor':'middle','font-size':10}));
+}
+[rm,rc,rk].forEach(e=>{e.addEventListener('input',render);e.addEventListener('change',render);});
+render();
+;(() => {
+  const sync = () => {
+    const qs = new URLSearchParams();
+    document.querySelectorAll('input[type="range"],select').forEach((el, i) => qs.set(el.id || `p${i}`, el.value));
+    if ([...qs.keys()].length) history.replaceState(null, '', `?${qs.toString()}`);
+  };
+  document.querySelectorAll('input[type="range"],select').forEach((el) => {
+    el.addEventListener('input', sync);
+    el.addEventListener('change', sync);
+  });
+})();
+</script>
+</body></html>

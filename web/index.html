@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Data-Centre Waste-Heat Homes Match</title>
+<meta name="description" content="How many winter apartments can one 50 MW AI data centre heat instead of venting warm air to the sky?">
+<meta property="og:title" content="Data-Centre Waste-Heat Homes Match">
+<meta property="og:image" content="og-card.png">
+<link rel="stylesheet" href="css/site.css">
+</head><body>
+<header class="mast"><div class="in"></div></header>
+<main class="wrap">
+<section class="hero">
+  <div class="kicker">Tier 3 Audit · #351 · Energy exotics & grid underbelly · GridAtlas · NO / NL / CA / US / DE</div>
+  <h1>How many winter apartments can one 50 MW AI data centre heat instead of venting warm air to the sky?</h1>
+  <p class="thesis" id="thesis">Computing baseline from open parameters...</p>
+</section>
+<div class="kpis" id="kpis"></div>
+<div class="card panel" style="margin:16px 0">
+  <h3>Apartments heated by one 50 MW IT data centre across climates</h3>
+  <div id="chart"></div>
+  <p class="small" style="margin:8px 0 0;color:var(--muted)" id="chart-note">Low-grade 35–45 °C server exhaust needs a COP 4.5 booster heat pump for 70 °C radiators — multiplying output to ~61 MWth!</p>
+</div>
+<div class="card panel">
+  <div class="sec-h"><h3 style="margin:0">Homes heated across European / North American winter climates</h3><a class="small" href="calculator.html">Open interactive lab →</a></div>
+  <div class="tbl"><table id="tbl"></table></div>
+</div>
+</main>
+<footer><div class="in"></div></footer>
+<script type="module">
+import { COL, fmt, svg, text, scale, nice, ticks, hover, clear, renderChrome } from './js/kit.js';
+import { homesHeated } from './js/model.js';
+renderChrome({ brandMain: "100 MW IT = Warm City", brandSub: "Server-Heat District Audit", repo: "https://github.com/sanh2o/data-centre-waste-heat-district-match", tabs: [['home','index.html',"Overview"],['calc','calculator.html',"Calculator"],['meth','methods.html',"Methods"]], active: 'home', footerHtml: '<span>Open-data &amp; first-principles audit</span><span>MIT License</span>' });
+const data = await (await fetch('./data/study.json')).json();
+const rows=data.climates.map(c=>({...c,...homesHeated(50,0.8,c.kw_home)}));
+document.getElementById('thesis').innerHTML = `Every watt powering an AI GPU leaves the building as warm air or water. Capturing <strong>80% of a 50 MW campus</strong> with a district heat pump generates <strong>${rows[1].totalHeatMw.toFixed(0)} MWth</strong> — enough to warm <strong>${rows[1].homes.toLocaleString()} Nordic apartments</strong> every winter.`;
+document.getElementById('kpis').innerHTML = `<div class="kpi good"><b>${rows[0].homes.toLocaleString()}</b><span>Mild EU flats (2 kW)</span></div><div class="kpi good"><b>${rows[1].homes.toLocaleString()}</b><span>Nordic flats (3 kW)</span></div><div class="kpi"><b>${rows[2].homes.toLocaleString()}</b><span>Canada homes (4.5 kW)</span></div><div class="kpi"><b>${rows[1].totalHeatMw.toFixed(0)} MWth</b><span>Boosted heat output</span></div>`;
+const W=680, H=195, sx=scale(0, 29000, 225, W-75);
+const g=svg('svg',{viewBox:`0 0 ${W} ${H}`,class:'chart'},document.getElementById('chart'));
+rows.forEach((r,i)=>{const y=18+i*42;text(g,217,y+17,r.label,{'text-anchor':'end','font-size':10.5});const b=svg('rect',{x:225,y:y+2,width:sx(r.homes)-225,height:24,rx:3,fill:COL.teal},g);text(g,sx(r.homes)+6,y+18,`${r.homes.toLocaleString()} homes`,{class:'lbl'});hover(b,`<b>${r.label}</b><br>${r.totalHeatMw.toFixed(1)} MWth total`);});
+document.getElementById('tbl').innerHTML = `<thead><tr><th>Climate</th><th class="num">kW / home</th><th class="num">MWth</th><th class="num">Homes Heated</th></tr></thead><tbody>`+rows.map(r=>`<tr><td>${r.label}</td><td class="num">${r.kw_home.toFixed(1)}</td><td class="num">${r.totalHeatMw.toFixed(1)}</td><td class="num">${r.homes.toLocaleString()}</td></tr>`).join('')+`</tbody>`;
+</script>
+</body></html>
